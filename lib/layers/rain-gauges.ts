@@ -297,34 +297,40 @@ async function refresh(): Promise<void> {
     try {
         const box = clampUsgsBBox(west, south, east, north);
         let usgsFeats: FeatureCollection['features'] = [];
-        let usgsNote = '';
-        try {
-            const usgsUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json`
-                + `&bBox=${box.west.toFixed(3)},${box.south.toFixed(3)},${box.east.toFixed(3)},${box.north.toFixed(3)}`
-                + `&parameterCd=00045&period=P1D&siteStatus=active`;
-            const usgsRaw = await fetchJson(usgsUrl);
-            usgsFeats = parseUsgs(usgsRaw);
-            if (box.clamped) usgsNote = 'USGS: zoom in for wider coverage';
-        } catch {
-            usgsNote = 'USGS unavailable';
-        }
-
         let cocoFeats: FeatureCollection['features'] = [];
-        try {
-            const st = await usStateAtMapCenter();
-            if (st) cocoFeats = await fetchCoco(st, west, south, east, north);
-        } catch {
-            /* CoCoRaHS optional if state resolve fails */
-        }
-
-        data = {
-            type: 'FeatureCollection',
-            features: [...usgsFeats, ...cocoFeats],
+        let usgsNote = '';
+        const publish = (): void => {
+            data = { type: 'FeatureCollection', features: [...usgsFeats, ...cocoFeats] };
+            featureCount = data.features.length;
+            lastError = featureCount === 0 && usgsNote ? usgsNote : '';
+            const map = mapOf();
+            if (map && running) paint(map);
+            refreshStatus('rain_gauges');
         };
-        featureCount = data.features.length;
-        lastError = featureCount === 0 && usgsNote ? usgsNote : '';
-        const map = mapOf();
-        if (map && running) paint(map);
+
+        // USGS can take ~15 s (CloudTAK's proxy gives up at 15 s), so don't make CoCoRaHS wait for it.
+        const usgsJob = (async () => {
+            try {
+                const usgsUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json`
+                    + `&bBox=${box.west.toFixed(3)},${box.south.toFixed(3)},${box.east.toFixed(3)},${box.north.toFixed(3)}`
+                    + `&parameterCd=00045&period=P1D&siteStatus=active`;
+                usgsFeats = parseUsgs(await fetchJson(usgsUrl));
+                if (box.clamped) usgsNote = 'USGS: zoom in for wider coverage';
+            } catch {
+                usgsNote = 'USGS unavailable (slow or timed out)';
+            }
+            publish();
+        })();
+        const cocoJob = (async () => {
+            try {
+                const st = await usStateAtMapCenter();
+                if (st) cocoFeats = await fetchCoco(st, west, south, east, north);
+            } catch {
+                /* CoCoRaHS optional if state resolve fails */
+            }
+            publish();
+        })();
+        await Promise.all([usgsJob, cocoJob]);
     } catch (e) {
         lastError = e instanceof Error ? e.message : 'Rain gauges failed';
     }

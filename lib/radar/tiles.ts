@@ -33,8 +33,18 @@ type AddProtocol = (
 declare const __CLOUDTAK_BUNDLE__: boolean | undefined;
 
 async function maplibreModule(): Promise<{ addProtocol?: AddProtocol; removeProtocol?: (name: string) => void } | null> {
-    // Bundle build: no custom protocol, so the radar falls back to plain proxied tiles (no min-value filter)
-    if (typeof __CLOUDTAK_BUNDLE__ !== 'undefined' && __CLOUDTAK_BUNDLE__) return null;
+    if (typeof __CLOUDTAK_BUNDLE__ !== 'undefined' && __CLOUDTAK_BUNDLE__) {
+        // Bundle build: only the host's own maplibre can serve the host map, so use it when CloudTAK
+        // exposes it. Otherwise fall back to plain proxied tiles (no min-value filter).
+        const host = (globalThis as { __CLOUDTAK__?: Record<string, unknown> }).__CLOUDTAK__?.['maplibre-gl'] as {
+            addProtocol?: AddProtocol;
+            removeProtocol?: (name: string) => void;
+            default?: { addProtocol?: AddProtocol; removeProtocol?: (name: string) => void };
+        } | undefined;
+        const addProtocol = host?.addProtocol ?? host?.default?.addProtocol;
+        if (!addProtocol) return null;
+        return { addProtocol, removeProtocol: host?.removeProtocol ?? host?.default?.removeProtocol };
+    }
     try {
         const ml = await import('maplibre-gl') as {
             addProtocol?: AddProtocol;
@@ -351,4 +361,11 @@ export async function fetchMosaicValidAt(): Promise<number | null> {
     } catch {
         return null;
     }
+}
+
+/** True when the radar min-value filter can't work (bundle without a host maplibre to register the protocol on). */
+export function filterInop(): boolean {
+    if (typeof __CLOUDTAK_BUNDLE__ === 'undefined' || !__CLOUDTAK_BUNDLE__) return false;
+    const host = (globalThis as { __CLOUDTAK__?: Record<string, unknown> }).__CLOUDTAK__;
+    return !host?.['maplibre-gl'];
 }

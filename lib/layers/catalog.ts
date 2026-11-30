@@ -255,9 +255,15 @@ export function registerCatalogLayers(): void {
         fillOpacity: 0.12,
         lineColor: '#9c36b5',
         titleKeys: ['name', 'ZONE', 'zone', 'STATE', 'state'],
-        url: () => extentUrl(
-            `${MAPSERVICES_NWS}/static/rest/services/nws_reference_maps/nws_reference_map/MapServer/9/query?where=1=1&outFields=*&returnGeometry=true&outSR=4326&f=geojson`,
-        ),
+        url: () => {
+            // CloudTAK's proxy caps responses at 1 MB: trim fields and simplify shapes to the view size.
+            const [w, , e] = (mapEnvelope() ?? '').split(',').map(Number);
+            const span = Number.isFinite(e - w) && e > w ? e - w : 10;
+            const offset = Math.max(0.005, span / 250).toFixed(3);
+            return extentUrl(
+                `${MAPSERVICES_NWS}/static/rest/services/nws_reference_maps/nws_reference_map/MapServer/9/query?where=1=1&outFields=state,zone,cwa,name,state_zone&returnGeometry=true&outSR=4326&f=geojson&maxAllowableOffset=${offset}&geometryPrecision=3`,
+            );
+        },
     });
 
     registerWmsLayer({

@@ -237,7 +237,7 @@ export function registerFuelMoistureLayer(): void {
     registerLayer({
         id: 'fuel_moisture',
         group: 'more',
-        label: 'Fuel Moisture',
+        label: 'Fuel Moisture (INOP - IN DEVELOPMENT)',
         description: 'NFMD sampling sites for the state under the map',
         hosts: ['www.nfmdb.org', 'api.weather.gov'],
         sends: 'State code',
