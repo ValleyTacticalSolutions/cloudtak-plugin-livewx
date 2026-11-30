@@ -78,8 +78,10 @@ export function arcgisExportTileUrl(
     ];
     if (opts.layers) parts.push(`layers=${opts.layers}`);
     if (opts.rasterFunction) {
-        // Literal JSON — viaProxy applies a single encodeURIComponent pass.
-        parts.push(`renderingRule={"rasterFunction":"${opts.rasterFunction}"}`);
+        // Pre-encode the JSON: the upstream ArcGIS server (Tomcat) rejects raw { } with HTTP 400, which the
+        // image proxy reports as 502. viaProxy then encodes the whole URL once more, and CloudTAK decodes that
+        // one layer before fetching, so the upstream sees %7B…%7D.
+        parts.push(`renderingRule=${encodeURIComponent(JSON.stringify({ rasterFunction: opts.rasterFunction }))}`);
     }
     if (opts.dpi) parts.push(`dpi=${opts.dpi}`);
     if (opts.cacheKey != null) parts.push(`_=${opts.cacheKey}`);
