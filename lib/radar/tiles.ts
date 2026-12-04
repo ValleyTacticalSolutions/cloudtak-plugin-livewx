@@ -2,7 +2,7 @@ import { CONUS_SITE_ID, IEM_JSON_BASE, IEM_TMS_BASE, PROTOCOL_NAME } from '../co
 import { fetchJson, viaProxy } from '../core/egress.ts';
 import { apiFetch } from '../core/host.ts';
 import { filterImageData } from './palette.ts';
-import { hostMaplibre, maplibre, sharesHostMaplibre } from '../core/maplibre.ts';
+import { hostMaplibre, maplibre } from '../core/maplibre.ts';
 import { knownProductCodes, siteCode } from './products.ts';
 import type { FilterKind, RadarProduct } from './products.ts';
 import { isMosaic, toIemId } from './sites.ts';
@@ -35,8 +35,7 @@ declare const __CLOUDTAK_BUNDLE__: boolean | undefined;
 
 async function maplibreModule(): Promise<{ addProtocol?: AddProtocol; removeProtocol?: (name: string) => void } | null> {
     // Bundle build: a protocol only reaches the host map when registered on CloudTAK's own
-    // maplibre (shared since dfpc-coe/CloudTAK#2104). Without it, fall back to plain proxied
-    // tiles (no min-value filter) rather than registering on the bundle's unused copy.
+    // maplibre, which CloudTAK 14.7.0+ shares with plugin bundles (dfpc-coe/CloudTAK#2104).
     if (typeof __CLOUDTAK_BUNDLE__ !== 'undefined' && __CLOUDTAK_BUNDLE__) {
         const host = hostMaplibre();
         if (!host?.addProtocol) return null;
@@ -346,10 +345,4 @@ export async function fetchMosaicValidAt(): Promise<number | null> {
     } catch {
         return null;
     }
-}
-
-/** True when the radar min-value filter can't work: a bundle on a CloudTAK that doesn't share its maplibre. */
-export function filterInop(): boolean {
-    if (typeof __CLOUDTAK_BUNDLE__ === 'undefined' || !__CLOUDTAK_BUNDLE__) return false;
-    return !sharesHostMaplibre();
 }

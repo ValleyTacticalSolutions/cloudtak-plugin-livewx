@@ -2,7 +2,7 @@
 
 CloudTAK weather plugin with Atmosphere-class features: point forecast, grouped map layers (fire, hydro, marine, storms, snow), IEM/RainViewer radar, nationwide NWS watches & warnings, and NOAA lightning density. It needs no server route and no API rebuild.
 
-**Minimum CloudTAK: v14.4.1**. Built and verified against CloudTAK v14.4.1 (commit 184ecb2, 2026-11-27). There is no upper limit, and newer CloudTAK versions are expected to work. Please report breakage as an issue. Independent clean-room implementation (not a fork of the Atmosphere ATAK plugin).
+**Minimum CloudTAK: v14.7.0**. Built against CloudTAK v14.7.0 (commit 40eb53e, 2026-12-04). There is no upper limit, and newer CloudTAK versions are expected to work. Please report breakage as an issue. Independent clean-room implementation (not a fork of the Atmosphere ATAK plugin).
 
 ## What it does
 
@@ -93,8 +93,6 @@ Limits of CloudTAK's proxy: responses are capped at 1 MB and requests time out a
 
 **Marked INOP - IN DEVELOPMENT:** Fuel Moisture (the source returns more than CloudTAK's 1 MB proxy limit for large states).
 
-**Radar min-value Filter:** works on CloudTAK releases newer than v14.6.1, which share their maplibre with plugin bundles ([dfpc-coe/CloudTAK#2104](https://github.com/dfpc-coe/CloudTAK/pull/2104)). On older CloudTAK the slider is disabled and labeled INOP.
-
 ### Manual install into a CloudTAK checkout (optional)
 
 ```bash
@@ -111,7 +109,7 @@ Symlink this checkout to `CloudTAK/app/plugins/livewx-radar`, run `npm install` 
 
 ## Mobile (CloudTAK iOS/Android app)
 
-The mobile bundle needs **CloudTAK v14.4.1 or newer** (runtime plugins, the same minimum as the compiled Marketplace install).
+The mobile bundle needs **CloudTAK v14.7.0 or newer** (it uses CloudTAK's shared maplibre). The bundle's manifest says `"cloudtak": ">=14.7.0"`, so older servers refuse it.
 
 The native apps only run runtime bundles, not plugins compiled into the web build. The bundle needs no server route, but the one-time proxy setup under Install is required.
 

@@ -38,7 +38,7 @@ set -euo pipefail
 
 INSTALL_DIR_NAME="livewx-radar"
 # Oldest CloudTAK this plugin is built and verified against (no upper limit)
-MIN_CLOUDTAK="14.4.1"
+MIN_CLOUDTAK="14.7.0"
 PLUGIN_GIT_URL="${LIVEWX_GIT_URL:-https://github.com/ValleyTacticalSolutions/cloudtak-plugin-livewx.git}"
 PLUGIN_GIT_REF="${LIVEWX_GIT_REF:-main}"
 
@@ -177,12 +177,18 @@ if [ ! -d "$CT_DIR/app" ]; then
     exit 1
 fi
 
-# Warn when the CloudTAK checkout is older than the supported minimum
-CT_VERSION="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*//p' "$CT_DIR/package.json" 2>/dev/null | head -n1)"
-if [ -n "$CT_VERSION" ] && [ "$(printf '%s
-%s
-' "$MIN_CLOUDTAK" "$CT_VERSION" | sort -V | head -n1)" != "$MIN_CLOUDTAK" ]; then
-    echo "WARNING: CloudTAK v$CT_VERSION is older than the supported minimum v$MIN_CLOUDTAK; the plugin may not work." >&2
+# Compare dotted versions: true when $1 >= $2
+version_ge() {
+    [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n1)" = "$2" ]
+}
+
+# Refuse a CloudTAK checkout older than the supported minimum
+CT_VERSION="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CT_DIR/package.json" 2>/dev/null | head -n1 | tr -d '\r' || true)"
+if [ -z "$CT_VERSION" ]; then
+    echo "WARNING: could not read the CloudTAK version from $CT_DIR/package.json; continuing." >&2
+elif ! version_ge "$CT_VERSION" "$MIN_CLOUDTAK"; then
+    echo "ERROR: CloudTAK $CT_VERSION is older than the minimum $MIN_CLOUDTAK — update CloudTAK first." >&2
+    exit 1
 fi
 
 PLUGIN_DEST="$CT_DIR/app/plugins/$INSTALL_DIR_NAME"

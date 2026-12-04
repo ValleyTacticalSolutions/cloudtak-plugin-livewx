@@ -28,8 +28,7 @@ const manifest = {
     author: meta.author,
     license: pkg.license,
     homepage: meta.homepage,
-    // Supported CloudTAK versions (semver range), checked on upload and before load by CloudTAK
-    // newer than 14.6.1; older servers ignore the field.
+    // Supported CloudTAK versions (semver range), checked by CloudTAK on upload and before load.
     cloudtak: pkg.cloudtak?.minVersion ? `>=${pkg.cloudtak.minVersion}` : undefined
 };
 for (const k of Object.keys(manifest)) if (manifest[k] === undefined) delete manifest[k];

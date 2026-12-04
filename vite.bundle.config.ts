@@ -14,7 +14,9 @@ import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
 // Root layout: index.ts and lib/ sit at the repo root
 const SRC = resolve(import.meta.dirname);
 const SKIP = new Set(['node_modules', 'dist-bundle', 'release', 'scripts', 'test', 'data', '.git', '.github']);
-const HOST = ['vue', 'vue-router', '@tak-ps/vue-tabler'];
+const HOST = ['vue', 'vue-router', '@tak-ps/vue-tabler', 'maplibre-gl'];
+/** maplibre-gl can't be required in Node to list its exports, so name the ones the plugin uses */
+const MAPLIBRE_NAMES = ['addProtocol', 'removeProtocol', 'Popup'];
 const require = createRequire(import.meta.url);
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -55,7 +57,9 @@ function hostModules(): Plugin {
             if (!id.startsWith('\0host:')) return null;
             const mod = id.slice('\0host:'.length);
             // Compiled SFCs import arbitrary helpers from vue / vue-router, so take every export of those
-            const names = mod === '@tak-ps/vue-tabler'
+            const names = mod === 'maplibre-gl'
+                ? MAPLIBRE_NAMES
+                : mod === '@tak-ps/vue-tabler'
                 ? importedNames(mod)
                 : Object.keys(require(mod)).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n) && n !== 'default');
             return [

@@ -1,6 +1,6 @@
 {
   "name": "cloudtak-plugin-livewx",
-  "version": "4.0.7",
+  "version": "5.0.0",
   "type": "module",
   "description": "CloudTAK plugin — Atmosphere-class weather: forecast, radar, alerts, lightning, fire/hydro/marine layers",
   "license": "AGPL-3.0-or-later",
@@ -33,7 +33,7 @@
     "vue-tsc": "^3.2.2"
   },
   "cloudtak": {
-    "minVersion": "14.4.1"
+    "minVersion": "14.7.0"
   },
   "cloudtakBundle": {
     "name": "livewx",
