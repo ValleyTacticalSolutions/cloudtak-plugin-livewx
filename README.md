@@ -91,7 +91,9 @@ Limits of CloudTAK's proxy: responses are capped at 1 MB and requests time out a
 
 **Not included:** live Blitzortung lightning strikes. They need a websocket relay, and CloudTAK's proxy is HTTP only. Lightning *density* (NOAA GOES GLM tiles) still works.
 
-**Marked INOP - IN DEVELOPMENT:** Fuel Moisture (the source returns more than CloudTAK's 1 MB proxy limit for large states) and the radar min-value Filter slider (needs CloudTAK to share its maplibre with plugin bundles).
+**Marked INOP - IN DEVELOPMENT:** Fuel Moisture (the source returns more than CloudTAK's 1 MB proxy limit for large states).
+
+**Radar min-value Filter:** works on CloudTAK releases newer than v14.6.1, which share their maplibre with plugin bundles ([dfpc-coe/CloudTAK#2104](https://github.com/dfpc-coe/CloudTAK/pull/2104)). On older CloudTAK the slider is disabled and labeled INOP.
 
 ### Manual install into a CloudTAK checkout (optional)
 

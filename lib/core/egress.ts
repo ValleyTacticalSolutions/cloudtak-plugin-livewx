@@ -112,7 +112,11 @@ async function proxyGet(url: string, opts: FetchJsonOpts): Promise<ProxyReply> {
             },
         },
     }) as ProxyReply;
-    if (reply.status < 200 || reply.status >= 300) throw new Error(`HTTP ${reply.status}`);
+    if (reply.status < 200 || reply.status >= 300) {
+        let host = '';
+        try { host = new URL(url).hostname; } catch { /* ignore */ }
+        throw new Error(`HTTP ${reply.status}${host ? ` from ${host}` : ''}`);
+    }
     return reply;
 }
 

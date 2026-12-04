@@ -413,8 +413,20 @@ export async function fetchWindGrid(signal?: AbortSignal): Promise<WindGrid | nu
         + '&current=wind_speed_10m,wind_direction_10m'
         + '&wind_speed_unit=ms&timezone=UTC&forecast_days=1'
         + '&cell_selection=nearest';
-    const body = await fetchJson<OmPoint | OmPoint[]>(url, { signal });
-    const rows = Array.isArray(body) ? body : [body];
+    // Open-Meteo's free tier occasionally answers 429/5xx (and shared server IPs hit its limits): retry briefly.
+    let body: OmPoint | OmPoint[] | undefined;
+    for (let attempt = 0; ; attempt++) {
+        try {
+            body = await fetchJson<OmPoint | OmPoint[]>(url, { signal });
+            break;
+        } catch (e) {
+            const msg = e instanceof Error ? e.message : '';
+            const transient = /HTTP (429|5\d\d)|timed? ?out|abort/i.test(msg) && (e as { name?: string })?.name !== 'AbortError';
+            if (!transient || attempt >= 2 || signal?.aborted) throw e;
+            await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+        }
+    }
+    const rows = Array.isArray(body) ? body : [body as OmPoint];
     const u = new Float32Array(mesh.nx * mesh.ny);
     const v = new Float32Array(mesh.nx * mesh.ny);
     u.fill(Number.NaN);

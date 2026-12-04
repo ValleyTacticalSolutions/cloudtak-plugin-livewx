@@ -2,6 +2,7 @@ import { CONUS_SITE_ID, IEM_JSON_BASE, IEM_TMS_BASE, PROTOCOL_NAME } from '../co
 import { fetchJson, viaProxy } from '../core/egress.ts';
 import { apiFetch } from '../core/host.ts';
 import { filterImageData } from './palette.ts';
+import { hostMaplibre, maplibre, sharesHostMaplibre } from '../core/maplibre.ts';
 import { knownProductCodes, siteCode } from './products.ts';
 import type { FilterKind, RadarProduct } from './products.ts';
 import { isMosaic, toIemId } from './sites.ts';
@@ -29,35 +30,19 @@ type AddProtocol = (
     handler: (params: ProtocolParams, abort?: AbortController) => Promise<{ data: ArrayBuffer | ImageBitmap | ImageData }>,
 ) => void;
 
-/** Set by vite.bundle.config.ts: the runtime bundle carries its own maplibre copy, whose protocol registry the host map never sees */
+/** Set by vite.bundle.config.ts for the runtime bundle build */
 declare const __CLOUDTAK_BUNDLE__: boolean | undefined;
 
 async function maplibreModule(): Promise<{ addProtocol?: AddProtocol; removeProtocol?: (name: string) => void } | null> {
+    // Bundle build: a protocol only reaches the host map when registered on CloudTAK's own
+    // maplibre (shared since dfpc-coe/CloudTAK#2104). Without it, fall back to plain proxied
+    // tiles (no min-value filter) rather than registering on the bundle's unused copy.
     if (typeof __CLOUDTAK_BUNDLE__ !== 'undefined' && __CLOUDTAK_BUNDLE__) {
-        // Bundle build: only the host's own maplibre can serve the host map, so use it when CloudTAK
-        // exposes it. Otherwise fall back to plain proxied tiles (no min-value filter).
-        const host = (globalThis as { __CLOUDTAK__?: Record<string, unknown> }).__CLOUDTAK__?.['maplibre-gl'] as {
-            addProtocol?: AddProtocol;
-            removeProtocol?: (name: string) => void;
-            default?: { addProtocol?: AddProtocol; removeProtocol?: (name: string) => void };
-        } | undefined;
-        const addProtocol = host?.addProtocol ?? host?.default?.addProtocol;
-        if (!addProtocol) return null;
-        return { addProtocol, removeProtocol: host?.removeProtocol ?? host?.default?.removeProtocol };
+        const host = hostMaplibre();
+        if (!host?.addProtocol) return null;
+        return host as { addProtocol: AddProtocol; removeProtocol?: (name: string) => void };
     }
-    try {
-        const ml = await import('maplibre-gl') as {
-            addProtocol?: AddProtocol;
-            removeProtocol?: (name: string) => void;
-            default?: { addProtocol?: AddProtocol; removeProtocol?: (name: string) => void };
-        };
-        return {
-            addProtocol: ml.addProtocol ?? ml.default?.addProtocol,
-            removeProtocol: ml.removeProtocol ?? ml.default?.removeProtocol,
-        };
-    } catch {
-        return null;
-    }
+    return await maplibre() as { addProtocol?: AddProtocol; removeProtocol?: (name: string) => void } | null;
 }
 
 function httpsFromProtocol(url: string): string {
@@ -363,9 +348,8 @@ export async function fetchMosaicValidAt(): Promise<number | null> {
     }
 }
 
-/** True when the radar min-value filter can't work (bundle without a host maplibre to register the protocol on). */
+/** True when the radar min-value filter can't work: a bundle on a CloudTAK that doesn't share its maplibre. */
 export function filterInop(): boolean {
     if (typeof __CLOUDTAK_BUNDLE__ === 'undefined' || !__CLOUDTAK_BUNDLE__) return false;
-    const host = (globalThis as { __CLOUDTAK__?: Record<string, unknown> }).__CLOUDTAK__;
-    return !host?.['maplibre-gl'];
+    return !sharesHostMaplibre();
 }

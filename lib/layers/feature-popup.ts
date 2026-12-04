@@ -2,6 +2,7 @@
  * Shared MapLibre popup for LiveWX feature clicks (alerts + geo layers).
  */
 import type { LiveWxMap } from '../core/map-types.ts';
+import { maplibre } from '../core/maplibre.ts';
 import { openExternal } from '../core/host.ts';
 import { mapOf } from '../core/map-host.ts';
 import { pointUi } from '../core/point.ts';
@@ -218,17 +219,12 @@ export async function showFeatureHtml(
     ensureLinkHandler();
     closeFeaturePopup();
     try {
-        const ml = await import('maplibre-gl') as {
-            Popup?: new (opts: object) => {
-                setLngLat: (ll: object) => { setHTML: (h: string) => { addTo: (m: unknown) => { remove: () => void } } };
-                remove: () => void;
-            };
-            default?: { Popup?: new (opts: object) => {
-                setLngLat: (ll: object) => { setHTML: (h: string) => { addTo: (m: unknown) => { remove: () => void } } };
-                remove: () => void;
-            } };
-        };
-        const Popup = ml.Popup ?? ml.default?.Popup;
+        // Prefer CloudTAK's own maplibre (same copy as the map); older hosts use the bundled one.
+        const ml = await maplibre();
+        const Popup = ml?.Popup as (new (opts: object) => {
+            setLngLat: (ll: object) => { setHTML: (h: string) => { addTo: (m: unknown) => { remove: () => void } } };
+            remove: () => void;
+        }) | undefined;
         if (!Popup) return;
         popup = new Popup({
             closeButton: true,
